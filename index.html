@@ -1,49 +1,319 @@
 <!DOCTYPE html>
-<html>
-<header>
-  <script src="https://cdn.tiny.cloud/1/4v2ep3pfp8fhn10tu0k9ms8af3yzxvmsxcvqqwi40jkbkduy/tinymce/6/tinymce.min.js"
-    referrerpolicy="origin"></script>
-  <script defer src="./js/script.js"></script>
-  <link rel="stylesheet" href="./css/style.css">
-</header>
-
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WYSIWYG HTML Editor</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
 <body>
-  <div class="popup">
-    <div class="title-popup">Вихідний код скопійовано</div>
-  </div>
+    <div class="editor-container">
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <button class="toolbar-btn" onclick="execCmd('undo')" title="Скасувати">↶</button>
+                <button class="toolbar-btn" onclick="execCmd('redo')" title="Повторити">↷</button>
+            </div>
+            
+            <div class="toolbar-group">
+                <select class="toolbar-btn" onchange="execCmd('formatBlock', this.value); this.value=''">
+                    <option value="">Формат</option>
+                    <option value="p">Параграф</option>
+                    <option value="h1">Заголовок 1</option>
+                    <option value="h2">Заголовок 2</option>
+                    <option value="h3">Заголовок 3</option>
+                    <option value="h4">Заголовок 4</option>
+                    <option value="h5">Заголовок 5</option>
+                    <option value="h6">Заголовок 6</option>
+                    <option value="pre">Код</option>
+                </select>
+                
+                <select class="toolbar-btn" onchange="execCmd('fontName', this.value)">
+                    <option value="">Шрифт</option>
+                    <option value="Arial">Arial</option>
+                    <option value="Georgia">Georgia</option>
+                    <option value="Times New Roman">Times New Roman</option>
+                    <option value="Courier New">Courier New</option>
+                    <option value="Verdana">Verdana</option>
+                    <option value="Comic Sans MS">Comic Sans MS</option>
+                </select>
+                
+                <select class="toolbar-btn" onchange="execCmd('fontSize', this.value)">
+                    <option value="">Розмір</option>
+                    <option value="1">Дуже малий</option>
+                    <option value="2">Малий</option>
+                    <option value="3">Звичайний</option>
+                    <option value="4">Середній</option>
+                    <option value="5">Великий</option>
+                    <option value="6">Дуже великий</option>
+                    <option value="7">Максимальний</option>
+                </select>
+            </div>
+            
+            <div class="toolbar-group">
+                <button class="toolbar-btn" onclick="execCmd('bold')" title="Жирний"><b>Ж</b></button>
+                <button class="toolbar-btn" onclick="execCmd('italic')" title="Курсив"><i>К</i></button>
+                <button class="toolbar-btn" onclick="execCmd('underline')" title="Підкреслений"><u>П</u></button>
+                <button class="toolbar-btn" onclick="execCmd('strikeThrough')" title="Закреслений"><s>З</s></button>
+            </div>
+            
+            <div class="toolbar-group">
+                <button class="toolbar-btn" onclick="execCmd('foreColor', document.getElementById('textColor').value)" title="Колір тексту">
+                    A
+                </button>
+                <input type="color" id="textColor" value="#000000" onchange="execCmd('foreColor', this.value)">
+                
+                <button class="toolbar-btn" onclick="execCmd('hiliteColor', document.getElementById('bgColor').value)" title="Колір фону">
+                    🎨
+                </button>
+                <input type="color" id="bgColor" value="#ffff00" onchange="execCmd('hiliteColor', this.value)">
+            </div>
+            
+            <div class="toolbar-group">
+                <button class="toolbar-btn" onclick="execCmd('justifyLeft')" title="По лівому краю">≡</button>
+                <button class="toolbar-btn" onclick="execCmd('justifyCenter')" title="По центру">≣</button>
+                <button class="toolbar-btn" onclick="execCmd('justifyRight')" title="По правому краю">≡</button>
+                <button class="toolbar-btn" onclick="execCmd('justifyFull')" title="По ширині">▭</button>
+            </div>
+            
+            <div class="toolbar-group">
+                <button class="toolbar-btn" onclick="execCmd('insertUnorderedList')" title="Маркований список">• Список</button>
+                <button class="toolbar-btn" onclick="execCmd('insertOrderedList')" title="Нумерований список">1. Список</button>
+                <button class="toolbar-btn" onclick="execCmd('indent')" title="Збільшити відступ">→|</button>
+                <button class="toolbar-btn" onclick="execCmd('outdent')" title="Зменшити відступ">|←</button>
+            </div>
+            
+            <div class="toolbar-group">
+                <button class="toolbar-btn" onclick="showLinkModal()" title="Вставити посилання">🔗 Посилання</button>
+                <button class="toolbar-btn" onclick="execCmd('unlink')" title="Видалити посилання">⛓️‍💥</button>
+            </div>
+            
+            <div class="toolbar-group">
+                <button class="toolbar-btn" onclick="showTableModal()" title="Вставити таблицю">📊 Таблиця</button>
+            </div>
+            
+            <div class="toolbar-group">
+                <button class="toolbar-btn" onclick="execCmd('removeFormat')" title="Очистити форматування">🧹</button>
+                <button class="toolbar-btn" onclick="toggleSource()" title="HTML код">&lt;/&gt;</button>
+            </div>
+        </div>
+        
+        <div id="editor" class="editor-area" contenteditable="true">
+            <h2>Ласкаво просимо до WYSIWYG редактора!</h2>
+            <p>Почніть редагувати цей текст. Ви можете:</p>
+            <ul>
+                <li>Форматувати текст (жирний, курсив, підкреслений)</li>
+                <li>Змінювати шрифти та розміри</li>
+                <li>Створювати списки</li>
+                <li>Додавати таблиці</li>
+                <li>Вставляти посилання</li>
+            </ul>
+            <p><strong>Робота з таблицями:</strong></p>
+            <ul>
+                <li><strong>Контекстне меню:</strong> правий клік на комірці</li>
+                <li><strong>Виділення комірки:</strong> клік + Ctrl/Cmd</li>
+                <li><strong>Виділення кількох комірок:</strong> клік + Ctrl/Cmd на кожній</li>
+                <li><strong>Виділення рядка:</strong> подвійний клік + Ctrl/Cmd</li>
+                <li><strong>Виділення таблиці:</strong> потрійний клік + Ctrl/Cmd або Ctrl/Cmd+A</li>
+                <li><strong>Зміна ширини колонки:</strong> перетягніть праву границю комірки</li>
+                <li><strong>Зміна висоти рядка:</strong> перетягніть нижню границю комірки</li>
+            </ul>
+        </div>
+        
+        <textarea id="sourceCode" class="source-code"></textarea>
+    </div>
 
-  <header>
-    <ul>
-      <li></li>
-      <li></li>
-      <li><a class="link" target="_blank" href=""></a></li>
-      <li><a class="link" target="_blank" href=""></a></li>
-      <li><a class="link" target="_blank" href=""></a></li>
-    </ul>
-  </header>
-  <section>
-    <textarea id="my-editor">
-    </textarea>
-    <textarea id="for-clipboard">
-    </textarea>
-    <script>
+    <!-- Modal для посилань -->
+    <div id="linkModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Вставити посилання</div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>URL адреса:</label>
+                    <input type="text" id="linkUrl" placeholder="https://example.com">
+                </div>
+                <div class="form-group">
+                    <label>Текст посилання:</label>
+                    <input type="text" id="linkText" placeholder="Текст посилання">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="linkNewWindow">
+                        Відкривати в новому вікні
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeLinkModal()">Скасувати</button>
+                <button class="btn btn-primary" onclick="insertLink()">Вставити</button>
+            </div>
+        </div>
+    </div>
 
-    </script>
-  </section>
+    <!-- Modal для таблиць -->
+    <div id="tableModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Вставити таблицю</div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Кількість рядків:</label>
+                    <input type="number" id="tableRows" value="3" min="1" max="20">
+                </div>
+                <div class="form-group">
+                    <label>Кількість колонок:</label>
+                    <input type="number" id="tableCols" value="3" min="1" max="10">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="tableHeader" checked>
+                        Перший рядок - заголовок
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeTableModal()">Скасувати</button>
+                <button class="btn btn-primary" onclick="insertTable()">Вставити</button>
+            </div>
+        </div>
+    </div>
 
-  <section class="img-inserter">
+    <!-- Контекстне меню для таблиць -->
+    <div id="tableContextMenu" class="context-menu">
+        <div class="context-menu-item" onclick="showCellPropertiesModal()">
+            📝 Властивості комірки
+        </div>
+        <div class="context-menu-item" onclick="showRowPropertiesModal()">
+            📏 Властивості рядка
+        </div>
+        <div class="context-menu-item" onclick="showTablePropertiesModal()">
+            📊 Властивості таблиці
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" onclick="insertRowAbove()">
+            ⬆️ Вставити рядок зверху
+        </div>
+        <div class="context-menu-item" onclick="insertRowBelow()">
+            ⬇️ Вставити рядок знизу
+        </div>
+        <div class="context-menu-item" onclick="deleteRow()">
+            ❌ Видалити рядок
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" onclick="insertColumnLeft()">
+            ⬅️ Вставити колонку зліва
+        </div>
+        <div class="context-menu-item" onclick="insertColumnRight()">
+            ➡️ Вставити колонку справа
+        </div>
+        <div class="context-menu-item" onclick="deleteColumn()">
+            ❌ Видалити колонку
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" onclick="deleteTable()">
+            🗑️ Видалити таблицю
+        </div>
+    </div>
 
-    <p>
-      <select name="" id="sel-1" class="select-css">
-      </select>
-    </p>
-    <p id="date-ins"></p>
-    <button id="ins-btn">Insert last list</button>
-    <button id="convert-btn">Convert</button>
-    <button id="copy-html-btn">Copy HTML</button>
-    <p id="res"></p>
-  </section>
+    <!-- Modal для властивостей комірки -->
+    <div id="cellPropertiesModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Властивості комірки</div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Колір фону:</label>
+                    <input type="color" id="cellBgColor" value="#ffffff">
+                </div>
+                <div class="form-group">
+                    <label>Товщина границі (px):</label>
+                    <input type="number" id="cellBorderWidth" value="1" min="0" max="10">
+                </div>
+                <div class="form-group">
+                    <label>Колір границі:</label>
+                    <input type="color" id="cellBorderColor" value="#dee2e6">
+                </div>
+                <div class="form-group">
+                    <label>Стиль границі:</label>
+                    <select id="cellBorderStyle">
+                        <option value="solid">Суцільна</option>
+                        <option value="dashed">Пунктирна</option>
+                        <option value="dotted">Крапкова</option>
+                        <option value="double">Подвійна</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Відступи (padding, px):</label>
+                    <input type="number" id="cellPadding" value="8" min="0" max="50">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeCellPropertiesModal()">Скасувати</button>
+                <button class="btn btn-primary" onclick="applyCellProperties()">Застосувати</button>
+            </div>
+        </div>
+    </div>
 
+    <!-- Modal для властивостей рядка -->
+    <div id="rowPropertiesModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Властивості рядка</div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Колір фону:</label>
+                    <input type="color" id="rowBgColor" value="#ffffff">
+                </div>
+                <div class="form-group">
+                    <label>Висота рядка (px):</label>
+                    <input type="number" id="rowHeight" value="" min="0" max="500" placeholder="auto">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeRowPropertiesModal()">Скасувати</button>
+                <button class="btn btn-primary" onclick="applyRowProperties()">Застосувати</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal для властивостей таблиці -->
+    <div id="tablePropertiesModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Властивості таблиці</div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Ширина таблиці (%):</label>
+                    <input type="number" id="tableWidth" value="100" min="10" max="100">
+                </div>
+                <div class="form-group">
+                    <label>Колір фону таблиці:</label>
+                    <input type="color" id="tableBgColor" value="#ffffff">
+                </div>
+                <div class="form-group">
+                    <label>Товщина границь (px):</label>
+                    <input type="number" id="tableBorderWidth" value="1" min="0" max="10">
+                </div>
+                <div class="form-group">
+                    <label>Колір границь:</label>
+                    <input type="color" id="tableBorderColor" value="#dee2e6">
+                </div>
+                <div class="form-group">
+                    <label>Стиль границь:</label>
+                    <select id="tableBorderStyle">
+                        <option value="solid">Суцільна</option>
+                        <option value="dashed">Пунктирна</option>
+                        <option value="dotted">Крапкова</option>
+                        <option value="double">Подвійна</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Відступи в комірках (px):</label>
+                    <input type="number" id="tableCellPadding" value="8" min="0" max="50">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeTablePropertiesModal()">Скасувати</button>
+                <button class="btn btn-primary" onclick="applyTableProperties()">Застосувати</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
 </body>
-
 </html>
