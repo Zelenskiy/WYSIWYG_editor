@@ -4,7 +4,306 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WYSIWYG HTML Editor</title>
-    <link rel="stylesheet" href="css/style.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .editor-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .toolbar {
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+            padding: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .toolbar-group {
+            display: flex;
+            gap: 4px;
+            padding: 0 8px;
+            border-right: 1px solid #dee2e6;
+        }
+
+        .toolbar-group:last-child {
+            border-right: none;
+        }
+
+        .toolbar-btn {
+            padding: 8px 12px;
+            border: 1px solid #ced4da;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .toolbar-btn:hover {
+            background: #e9ecef;
+            border-color: #adb5bd;
+        }
+
+        .toolbar-btn.active {
+            background: #007bff;
+            color: white;
+            border-color: #0056b3;
+        }
+
+        .toolbar-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        select.toolbar-btn {
+            cursor: pointer;
+        }
+
+        input[type="color"] {
+            width: 40px;
+            height: 34px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .editor-area {
+            min-height: 500px;
+            padding: 20px;
+            outline: none;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .source-code {
+            display: none;
+            width: 100%;
+            min-height: 500px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            border: none;
+            resize: vertical;
+        }
+
+        .source-code.active {
+            display: block;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 10px 0;
+            position: relative;
+        }
+
+        table td, table th {
+            border: 1px solid #dee2e6;
+            padding: 8px;
+            position: relative;
+        }
+
+        table th {
+            background: #f8f9fa;
+            font-weight: bold;
+        }
+
+        table td.selected, table th.selected {
+            background: #cfe2ff !important;
+            outline: 2px solid #0d6efd;
+        }
+
+        .column-resizer, .row-resizer {
+            position: absolute;
+            background: transparent;
+            z-index: 10;
+        }
+
+        .column-resizer {
+            width: 10px;
+            height: 100%;
+            right: -5px;
+            top: 0;
+            cursor: col-resize;
+        }
+
+        .row-resizer {
+            width: 100%;
+            height: 10px;
+            bottom: -5px;
+            left: 0;
+            cursor: row-resize;
+        }
+
+        .column-resizer:hover, .row-resizer:hover,
+        .column-resizer.resizing, .row-resizer.resizing {
+            background: rgba(13, 110, 253, 0.3);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: bold;
+            font-size: 18px;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-footer {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .form-group input[type="checkbox"] {
+            margin-right: 8px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+
+        .context-menu {
+            display: none;
+            position: fixed;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 2000;
+            min-width: 200px;
+        }
+
+        .context-menu.active {
+            display: block;
+        }
+
+        .context-menu-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .context-menu-item:hover {
+            background: #f8f9fa;
+        }
+
+        .context-menu-divider {
+            height: 1px;
+            background: #dee2e6;
+            margin: 5px 0;
+        }
+
+        .selection-info {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #0d6efd;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 4px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 100;
+        }
+
+        .selection-info.active {
+            display: block;
+        }
+    </style>
 </head>
 <body>
     <div class="editor-container">
@@ -57,14 +356,10 @@
             </div>
             
             <div class="toolbar-group">
-                <button class="toolbar-btn" onclick="execCmd('foreColor', document.getElementById('textColor').value)" title="Колір тексту">
-                    A
-                </button>
+                <button class="toolbar-btn" onclick="execCmd('foreColor', document.getElementById('textColor').value)" title="Колір тексту">A</button>
                 <input type="color" id="textColor" value="#000000" onchange="execCmd('foreColor', this.value)">
                 
-                <button class="toolbar-btn" onclick="execCmd('hiliteColor', document.getElementById('bgColor').value)" title="Колір фону">
-                    🎨
-                </button>
+                <button class="toolbar-btn" onclick="execCmd('hiliteColor', document.getElementById('bgColor').value)" title="Колір фону">🎨</button>
                 <input type="color" id="bgColor" value="#ffff00" onchange="execCmd('hiliteColor', this.value)">
             </div>
             
@@ -107,22 +402,12 @@
                 <li>Додавати таблиці</li>
                 <li>Вставляти посилання</li>
             </ul>
-            <p><strong>Робота з таблицями:</strong></p>
-            <ul>
-                <li><strong>Контекстне меню:</strong> правий клік на комірці</li>
-                <li><strong>Виділення комірки:</strong> клік + Ctrl/Cmd</li>
-                <li><strong>Виділення кількох комірок:</strong> клік + Ctrl/Cmd на кожній</li>
-                <li><strong>Виділення рядка:</strong> подвійний клік + Ctrl/Cmd</li>
-                <li><strong>Виділення таблиці:</strong> потрійний клік + Ctrl/Cmd або Ctrl/Cmd+A</li>
-                <li><strong>Зміна ширини колонки:</strong> перетягніть праву границю комірки</li>
-                <li><strong>Зміна висоти рядка:</strong> перетягніть нижню границю комірки</li>
-            </ul>
         </div>
         
         <textarea id="sourceCode" class="source-code"></textarea>
     </div>
 
-    <!-- Modal для посилань -->
+    <!-- Модальні вікна -->
     <div id="linkModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">Вставити посилання</div>
@@ -149,7 +434,6 @@
         </div>
     </div>
 
-    <!-- Modal для таблиць -->
     <div id="tableModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">Вставити таблицю</div>
@@ -176,44 +460,22 @@
         </div>
     </div>
 
-    <!-- Контекстне меню для таблиць -->
     <div id="tableContextMenu" class="context-menu">
-        <div class="context-menu-item" onclick="showCellPropertiesModal()">
-            📝 Властивості комірки
-        </div>
-        <div class="context-menu-item" onclick="showRowPropertiesModal()">
-            📏 Властивості рядка
-        </div>
-        <div class="context-menu-item" onclick="showTablePropertiesModal()">
-            📊 Властивості таблиці
-        </div>
+        <div class="context-menu-item" onclick="showCellPropertiesModal()">📝 Властивості комірки</div>
+        <div class="context-menu-item" onclick="showRowPropertiesModal()">📝 Властивості рядка</div>
+        <div class="context-menu-item" onclick="showTablePropertiesModal()">📊 Властивості таблиці</div>
         <div class="context-menu-divider"></div>
-        <div class="context-menu-item" onclick="insertRowAbove()">
-            ⬆️ Вставити рядок зверху
-        </div>
-        <div class="context-menu-item" onclick="insertRowBelow()">
-            ⬇️ Вставити рядок знизу
-        </div>
-        <div class="context-menu-item" onclick="deleteRow()">
-            ❌ Видалити рядок
-        </div>
+        <div class="context-menu-item" onclick="insertRowAbove()">⬆️ Вставити рядок зверху</div>
+        <div class="context-menu-item" onclick="insertRowBelow()">⬇️ Вставити рядок знизу</div>
+        <div class="context-menu-item" onclick="deleteRow()">❌ Видалити рядок</div>
         <div class="context-menu-divider"></div>
-        <div class="context-menu-item" onclick="insertColumnLeft()">
-            ⬅️ Вставити колонку зліва
-        </div>
-        <div class="context-menu-item" onclick="insertColumnRight()">
-            ➡️ Вставити колонку справа
-        </div>
-        <div class="context-menu-item" onclick="deleteColumn()">
-            ❌ Видалити колонку
-        </div>
+        <div class="context-menu-item" onclick="insertColumnLeft()">⬅️ Вставити колонку зліва</div>
+        <div class="context-menu-item" onclick="insertColumnRight()">➡️ Вставити колонку справа</div>
+        <div class="context-menu-item" onclick="deleteColumn()">❌ Видалити колонку</div>
         <div class="context-menu-divider"></div>
-        <div class="context-menu-item" onclick="deleteTable()">
-            🗑️ Видалити таблицю
-        </div>
+        <div class="context-menu-item" onclick="deleteTable()">🗑️ Видалити таблицю</div>
     </div>
 
-    <!-- Modal для властивостей комірки -->
     <div id="cellPropertiesModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">Властивості комірки</div>
@@ -251,7 +513,6 @@
         </div>
     </div>
 
-    <!-- Modal для властивостей рядка -->
     <div id="rowPropertiesModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">Властивості рядка</div>
@@ -272,7 +533,6 @@
         </div>
     </div>
 
-    <!-- Modal для властивостей таблиці -->
     <div id="tablePropertiesModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">Властивості таблиці</div>
@@ -314,6 +574,735 @@
         </div>
     </div>
 
-    <script src="js/script.js"></script>
+    <script>
+        // Глобальні змінні
+        const editor = document.getElementById('editor');
+        const sourceCode = document.getElementById('sourceCode');
+        let isSourceMode = false;
+        let savedSelection;
+        let currentCell = null;
+        let currentRow = null;
+        let currentTable = null;
+        let selectedCells = [];
+        let isResizing = false;
+        let resizeType = null;
+        let resizeElement = null;
+        let resizeStartPos = 0;
+        let resizeStartSize = 0;
+
+        // Основні команди редагування
+        function execCmd(command, value = null) {
+            editor.focus();
+            document.execCommand(command, false, value);
+            updateToolbar();
+        }
+
+        function updateToolbar() {
+            const buttons = document.querySelectorAll('.toolbar-btn');
+            buttons.forEach(btn => {
+                const command = btn.getAttribute('onclick');
+                if (command && command.includes('execCmd')) {
+                    const match = command.match(/'([^']+)'/);
+                    if (match) {
+                        const cmdName = match[1];
+                        if (document.queryCommandState(cmdName)) {
+                            btn.classList.add('active');
+                        } else {
+                            btn.classList.remove('active');
+                        }
+                    }
+                }
+            });
+        }
+
+        // Збереження та відновлення виділення
+        function saveSelection() {
+            const sel = window.getSelection();
+            if (sel.getRangeAt && sel.rangeCount) {
+                savedSelection = sel.getRangeAt(0);
+            }
+        }
+
+        function restoreSelection() {
+            const sel = window.getSelection();
+            if (savedSelection) {
+                sel.removeAllRanges();
+                sel.addRange(savedSelection);
+            }
+        }
+
+        // Робота з посиланнями
+        function showLinkModal() {
+            saveSelection();
+            const linkModal = document.getElementById('linkModal');
+            const sel = window.getSelection();
+            const selectedText = sel.toString();
+            
+            document.getElementById('linkText').value = selectedText;
+            document.getElementById('linkUrl').value = '';
+            document.getElementById('linkNewWindow').checked = false;
+            
+            linkModal.classList.add('active');
+        }
+
+        function closeLinkModal() {
+            document.getElementById('linkModal').classList.remove('active');
+        }
+
+        function insertLink() {
+            const url = document.getElementById('linkUrl').value;
+            const text = document.getElementById('linkText').value;
+            const newWindow = document.getElementById('linkNewWindow').checked;
+            
+            if (!url) {
+                alert('Будь ласка, введіть URL адресу');
+                return;
+            }
+            
+            restoreSelection();
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.textContent = text || url;
+            if (newWindow) {
+                link.target = '_blank';
+            }
+            
+            if (savedSelection) {
+                savedSelection.deleteContents();
+                savedSelection.insertNode(link);
+            }
+            
+            closeLinkModal();
+        }
+
+        // Робота з таблицями
+        function showTableModal() {
+            saveSelection();
+            document.getElementById('tableModal').classList.add('active');
+        }
+
+        function closeTableModal() {
+            document.getElementById('tableModal').classList.remove('active');
+        }
+
+        function insertTable() {
+            const rows = parseInt(document.getElementById('tableRows').value);
+            const cols = parseInt(document.getElementById('tableCols').value);
+            const hasHeader = document.getElementById('tableHeader').checked;
+            
+            if (rows < 1 || cols < 1) {
+                alert('Некоректні значення');
+                return;
+            }
+            
+            let tableHTML = '<table><tbody>';
+            
+            for (let i = 0; i < rows; i++) {
+                tableHTML += '<tr>';
+                for (let j = 0; j < cols; j++) {
+                    if (i === 0 && hasHeader) {
+                        tableHTML += '<th>Заголовок ' + (j + 1) + '</th>';
+                    } else {
+                        tableHTML += '<td>Комірка ' + (i + 1) + '-' + (j + 1) + '</td>';
+                    }
+                }
+                tableHTML += '</tr>';
+            }
+            
+            tableHTML += '</tbody></table>';
+            
+            restoreSelection();
+            execCmd('insertHTML', tableHTML);
+            closeTableModal();
+            
+            setTimeout(() => {
+                addResizersToTables();
+            }, 100);
+        }
+
+        function addResizersToTables() {
+            const tables = editor.querySelectorAll('table');
+            tables.forEach(table => {
+                const cells = table.querySelectorAll('td, th');
+                cells.forEach(cell => {
+                    const oldResizers = cell.querySelectorAll('.column-resizer, .row-resizer');
+                    oldResizers.forEach(r => r.remove());
+                    
+                    const colResizer = document.createElement('div');
+                    colResizer.className = 'column-resizer';
+                    colResizer.addEventListener('mousedown', startColumnResize);
+                    cell.appendChild(colResizer);
+                    
+                    const rowResizer = document.createElement('div');
+                    rowResizer.className = 'row-resizer';
+                    rowResizer.addEventListener('mousedown', startRowResize);
+                    cell.appendChild(rowResizer);
+                });
+            });
+        }
+
+        function startColumnResize(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            isResizing = true;
+            resizeType = 'column';
+            resizeElement = e.target.parentElement;
+            resizeStartPos = e.pageX;
+            resizeStartSize = resizeElement.offsetWidth;
+            
+            e.target.classList.add('resizing');
+            document.body.style.cursor = 'col-resize';
+        }
+
+        function startRowResize(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            isResizing = true;
+            resizeType = 'row';
+            resizeElement = e.target.parentElement.parentElement;
+            resizeStartPos = e.pageY;
+            resizeStartSize = resizeElement.offsetHeight;
+            
+            e.target.classList.add('resizing');
+            document.body.style.cursor = 'row-resize';
+        }
+
+        function clearCellSelection() {
+            selectedCells.forEach(cell => cell.classList.remove('selected'));
+            selectedCells = [];
+            updateSelectionInfo();
+        }
+
+        function selectCell(cell, addToSelection = false) {
+            if (!addToSelection) {
+                clearCellSelection();
+            }
+            
+            if (!selectedCells.includes(cell)) {
+                cell.classList.add('selected');
+                selectedCells.push(cell);
+            }
+            
+            updateSelectionInfo();
+        }
+
+        function selectRow(row) {
+            clearCellSelection();
+            const cells = row.querySelectorAll('td, th');
+            cells.forEach(cell => {
+                cell.classList.add('selected');
+                selectedCells.push(cell);
+            });
+            updateSelectionInfo();
+        }
+
+        function selectTable(table) {
+            clearCellSelection();
+            const cells = table.querySelectorAll('td, th');
+            cells.forEach(cell => {
+                cell.classList.add('selected');
+                selectedCells.push(cell);
+            });
+            updateSelectionInfo();
+        }
+
+        function updateSelectionInfo() {
+            const info = document.querySelector('.selection-info') || createSelectionInfo();
+            
+            if (selectedCells.length > 0) {
+                info.textContent = `Виділено комірок: ${selectedCells.length}`;
+                info.classList.add('active');
+            } else {
+                info.classList.remove('active');
+            }
+        }
+
+        function createSelectionInfo() {
+            const info = document.createElement('div');
+            info.className = 'selection-info';
+            document.body.appendChild(info);
+            return info;
+        }
+
+        function showTableContextMenu(e, cell) {
+            e.preventDefault();
+            
+            currentCell = cell;
+            currentRow = cell.parentElement;
+            currentTable = cell.closest('table');
+            
+            if (!selectedCells.includes(cell)) {
+                selectCell(cell);
+            }
+            
+            const contextMenu = document.getElementById('tableContextMenu');
+            contextMenu.style.left = e.pageX + 'px';
+            contextMenu.style.top = e.pageY + 'px';
+            contextMenu.classList.add('active');
+        }
+
+        function hideTableContextMenu() {
+            document.getElementById('tableContextMenu').classList.remove('active');
+        }
+
+        function insertRowAbove() {
+            if (!currentRow) return;
+            
+            const newRow = currentRow.cloneNode(true);
+            Array.from(newRow.cells).forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove('selected');
+                const resizers = cell.querySelectorAll('.column-resizer, .row-resizer');
+                resizers.forEach(r => r.remove());
+            });
+            
+            currentRow.parentNode.insertBefore(newRow, currentRow);
+            hideTableContextMenu();
+            setTimeout(() => addResizersToTables(), 10);
+        }
+
+        function insertRowBelow() {
+            if (!currentRow) return;
+            
+            const newRow = currentRow.cloneNode(true);
+            Array.from(newRow.cells).forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove('selected');
+                const resizers = cell.querySelectorAll('.column-resizer, .row-resizer');
+                resizers.forEach(r => r.remove());
+            });
+            
+            currentRow.parentNode.insertBefore(newRow, currentRow.nextSibling);
+            hideTableContextMenu();
+            setTimeout(() => addResizersToTables(), 10);
+        }
+
+        function deleteRow() {
+            if (!currentRow) return;
+            
+            const table = currentRow.closest('table');
+            if (table.rows.length > 1) {
+                currentRow.remove();
+                clearCellSelection();
+            } else {
+                alert('Не можна видалити останній рядок таблиці');
+            }
+            
+            hideTableContextMenu();
+        }
+
+        function insertColumnLeft() {
+            if (!currentCell) return;
+            
+            const cellIndex = currentCell.cellIndex;
+            const rows = currentTable.rows;
+            
+            for (let i = 0; i < rows.length; i++) {
+                const newCell = rows[i].cells[cellIndex].cloneNode(false);
+                newCell.textContent = '';
+                const resizers = newCell.querySelectorAll('.column-resizer, .row-resizer');
+                resizers.forEach(r => r.remove());
+                rows[i].insertBefore(newCell, rows[i].cells[cellIndex]);
+            }
+            
+            hideTableContextMenu();
+            setTimeout(() => addResizersToTables(), 10);
+        }
+
+        function insertColumnRight() {
+            if (!currentCell) return;
+            
+            const cellIndex = currentCell.cellIndex;
+            const rows = currentTable.rows;
+            
+            for (let i = 0; i < rows.length; i++) {
+                const newCell = rows[i].cells[cellIndex].cloneNode(false);
+                newCell.textContent = '';
+                const resizers = newCell.querySelectorAll('.column-resizer, .row-resizer');
+                resizers.forEach(r => r.remove());
+                
+                if (cellIndex + 1 < rows[i].cells.length) {
+                    rows[i].insertBefore(newCell, rows[i].cells[cellIndex + 1]);
+                } else {
+                    rows[i].appendChild(newCell);
+                }
+            }
+            
+            hideTableContextMenu();
+            setTimeout(() => addResizersToTables(), 10);
+        }
+
+        function deleteColumn() {
+            if (!currentCell) return;
+            
+            const cellIndex = currentCell.cellIndex;
+            const rows = currentTable.rows;
+            
+            if (rows[0].cells.length > 1) {
+                for (let i = 0; i < rows.length; i++) {
+                    rows[i].deleteCell(cellIndex);
+                }
+                clearCellSelection();
+            } else {
+                alert('Не можна видалити останню колонку таблиці');
+            }
+            
+            hideTableContextMenu();
+        }
+
+        function deleteTable() {
+            if (!currentTable) return;
+            
+            if (confirm('Ви впевнені, що хочете видалити таблицю?')) {
+                currentTable.remove();
+                clearCellSelection();
+            }
+            
+            hideTableContextMenu();
+        }
+
+        function showCellPropertiesModal() {
+            if (selectedCells.length === 0) return;
+            
+            const firstCell = selectedCells[0];
+            const computedStyle = window.getComputedStyle(firstCell);
+            
+            document.getElementById('cellBgColor').value = rgbToHex(computedStyle.backgroundColor) || '#ffffff';
+            document.getElementById('cellBorderWidth').value = parseInt(computedStyle.borderWidth) || 1;
+            document.getElementById('cellBorderColor').value = rgbToHex(computedStyle.borderColor) || '#dee2e6';
+            document.getElementById('cellBorderStyle').value = computedStyle.borderStyle || 'solid';
+            document.getElementById('cellPadding').value = parseInt(computedStyle.padding) || 8;
+            
+            document.getElementById('cellPropertiesModal').classList.add('active');
+            hideTableContextMenu();
+        }
+
+        function closeCellPropertiesModal() {
+            document.getElementById('cellPropertiesModal').classList.remove('active');
+        }
+
+        function applyCellProperties() {
+            if (selectedCells.length === 0) return;
+            
+            const bgColor = document.getElementById('cellBgColor').value;
+            const borderWidth = document.getElementById('cellBorderWidth').value;
+            const borderColor = document.getElementById('cellBorderColor').value;
+            const borderStyle = document.getElementById('cellBorderStyle').value;
+            const padding = document.getElementById('cellPadding').value;
+            
+            selectedCells.forEach(cell => {
+                cell.style.backgroundColor = bgColor;
+                cell.style.border = `${borderWidth}px ${borderStyle} ${borderColor}`;
+                cell.style.padding = `${padding}px`;
+            });
+            
+            closeCellPropertiesModal();
+        }
+
+        function showRowPropertiesModal() {
+            if (!currentRow) return;
+            
+            const computedStyle = window.getComputedStyle(currentRow);
+            
+            document.getElementById('rowBgColor').value = rgbToHex(computedStyle.backgroundColor) || '#ffffff';
+            document.getElementById('rowHeight').value = currentRow.style.height ? parseInt(currentRow.style.height) : '';
+            
+            document.getElementById('rowPropertiesModal').classList.add('active');
+            hideTableContextMenu();
+        }
+
+        function closeRowPropertiesModal() {
+            document.getElementById('rowPropertiesModal').classList.remove('active');
+        }
+
+        function applyRowProperties() {
+            if (!currentRow) return;
+            
+            const bgColor = document.getElementById('rowBgColor').value;
+            const height = document.getElementById('rowHeight').value;
+            
+            currentRow.style.backgroundColor = bgColor;
+            
+            if (height) {
+                currentRow.style.height = height + 'px';
+            } else {
+                currentRow.style.height = '';
+            }
+            
+            closeRowPropertiesModal();
+        }
+
+        function showTablePropertiesModal() {
+            if (!currentTable) return;
+            
+            const computedStyle = window.getComputedStyle(currentTable);
+            
+            document.getElementById('tableWidth').value = currentTable.style.width ? parseInt(currentTable.style.width) : 100;
+            document.getElementById('tableBgColor').value = rgbToHex(computedStyle.backgroundColor) || '#ffffff';
+            
+            const firstCell = currentTable.querySelector('td, th');
+            if (firstCell) {
+                const cellStyle = window.getComputedStyle(firstCell);
+                document.getElementById('tableBorderWidth').value = parseInt(cellStyle.borderWidth) || 1;
+                document.getElementById('tableBorderColor').value = rgbToHex(cellStyle.borderColor) || '#dee2e6';
+                document.getElementById('tableBorderStyle').value = cellStyle.borderStyle || 'solid';
+                document.getElementById('tableCellPadding').value = parseInt(cellStyle.padding) || 8;
+            }
+            
+            document.getElementById('tablePropertiesModal').classList.add('active');
+            hideTableContextMenu();
+        }
+
+        function closeTablePropertiesModal() {
+            document.getElementById('tablePropertiesModal').classList.remove('active');
+        }
+
+        function applyTableProperties() {
+            if (!currentTable) return;
+            
+            const width = document.getElementById('tableWidth').value;
+            const bgColor = document.getElementById('tableBgColor').value;
+            const borderWidth = document.getElementById('tableBorderWidth').value;
+            const borderColor = document.getElementById('tableBorderColor').value;
+            const borderStyle = document.getElementById('tableBorderStyle').value;
+            const cellPadding = document.getElementById('tableCellPadding').value;
+            
+            currentTable.style.width = width + '%';
+            currentTable.style.backgroundColor = bgColor;
+            
+            const cells = currentTable.querySelectorAll('td, th');
+            cells.forEach(cell => {
+                cell.style.border = `${borderWidth}px ${borderStyle} ${borderColor}`;
+                cell.style.padding = `${cellPadding}px`;
+            });
+            
+            closeTablePropertiesModal();
+        }
+
+        function rgbToHex(rgb) {
+            if (!rgb || rgb === 'transparent' || rgb === 'rgba(0, 0, 0, 0)') return '#ffffff';
+            
+            const match = rgb.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+            if (!match) return '#ffffff';
+            
+            const r = parseInt(match[1]);
+            const g = parseInt(match[2]);
+            const b = parseInt(match[3]);
+            
+            return '#' + [r, g, b].map(x => {
+                const hex = x.toString(16);
+                return hex.length === 1 ? '0' + hex : hex;
+            }).join('');
+        }
+
+        function toggleSource() {
+            isSourceMode = !isSourceMode;
+            
+            if (isSourceMode) {
+                sourceCode.value = formatHTML(editor.innerHTML);
+                editor.style.display = 'none';
+                sourceCode.classList.add('active');
+            } else {
+                editor.innerHTML = sourceCode.value;
+                sourceCode.classList.remove('active');
+                editor.style.display = 'block';
+                setTimeout(() => addResizersToTables(), 10);
+            }
+        }
+
+        function formatHTML(html) {
+            try {
+                let formatted = '';
+                let indent = 0;
+                const tab = '  ';
+                
+                html = html.replace(/(<\/[^>]+>)/g, '\n$1');
+                html = html.replace(/(<[^\/][^>]*>)/g, '$1\n');
+                html = html.replace(/\n\s*\n/g, '\n');
+                
+                const lines = html.split('\n');
+                
+                lines.forEach(line => {
+                    line = line.trim();
+                    if (line === '') return;
+                    
+                    if (line.match(/^<\//) && indent > 0) {
+                        indent--;
+                    }
+                    
+                    formatted += tab.repeat(indent) + line + '\n';
+                    
+                    if (line.match(/^<[^\/]/) && !line.match(/\/>$/) && !line.match(/^<(br|hr|img|input|meta|link)/i)) {
+                        indent++;
+                    }
+                });
+                
+                return formatted.trim();
+            } catch (e) {
+                console.error('Помилка форматування:', e);
+                return html;
+            }
+        }
+
+        // Event listeners
+        editor.addEventListener('mouseup', updateToolbar);
+        editor.addEventListener('keyup', updateToolbar);
+
+        editor.addEventListener('click', function(e) {
+            const cell = e.target.closest('td, th');
+            
+            if (cell) {
+                if (e.ctrlKey || e.metaKey) {
+                    if (selectedCells.includes(cell)) {
+                        cell.classList.remove('selected');
+                        selectedCells = selectedCells.filter(c => c !== cell);
+                    } else {
+                        selectCell(cell, true);
+                    }
+                } else {
+                    selectCell(cell, false);
+                }
+                e.preventDefault();
+            } else if (!e.target.closest('.context-menu')) {
+                clearCellSelection();
+            }
+        });
+
+        editor.addEventListener('dblclick', function(e) {
+            const cell = e.target.closest('td, th');
+            
+            if (cell && (e.ctrlKey || e.metaKey)) {
+                const row = cell.parentElement;
+                selectRow(row);
+                e.preventDefault();
+            }
+        });
+
+        let clickCount = 0;
+        let clickTimer = null;
+        editor.addEventListener('click', function(e) {
+            const cell = e.target.closest('td, th');
+            
+            if (cell && (e.ctrlKey || e.metaKey)) {
+                clickCount++;
+                
+                if (clickCount === 3) {
+                    const table = cell.closest('table');
+                    selectTable(table);
+                    clickCount = 0;
+                    clearTimeout(clickTimer);
+                    e.preventDefault();
+                } else {
+                    clearTimeout(clickTimer);
+                    clickTimer = setTimeout(() => {
+                        clickCount = 0;
+                    }, 500);
+                }
+            }
+        });
+
+        editor.addEventListener('contextmenu', function(e) {
+            const cell = e.target.closest('td, th');
+            if (cell) {
+                showTableContextMenu(e, cell);
+            }
+        });
+
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal')) {
+                closeLinkModal();
+                closeTableModal();
+                closeCellPropertiesModal();
+                closeRowPropertiesModal();
+                closeTablePropertiesModal();
+            }
+            
+            if (!e.target.closest('#tableContextMenu') && !e.target.closest('td') && !e.target.closest('th')) {
+                hideTableContextMenu();
+            }
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!isResizing) return;
+            
+            if (resizeType === 'column') {
+                const diff = e.pageX - resizeStartPos;
+                const newWidth = Math.max(50, resizeStartSize + diff);
+                resizeElement.style.width = newWidth + 'px';
+            } else if (resizeType === 'row') {
+                const diff = e.pageY - resizeStartPos;
+                const newHeight = Math.max(20, resizeStartSize + diff);
+                resizeElement.style.height = newHeight + 'px';
+            }
+        });
+
+        document.addEventListener('mouseup', function(e) {
+            if (isResizing) {
+                isResizing = false;
+                resizeType = null;
+                resizeElement = null;
+                document.body.style.cursor = '';
+                
+                const resizers = document.querySelectorAll('.column-resizer.resizing, .row-resizer.resizing');
+                resizers.forEach(r => r.classList.remove('resizing'));
+            }
+        });
+
+        editor.addEventListener('paste', function(e) {
+            e.preventDefault();
+            const text = e.clipboardData.getData('text/plain');
+            document.execCommand('insertText', false, text);
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
+                const sel = window.getSelection();
+                if (sel.rangeCount > 0) {
+                    const range = sel.getRangeAt(0);
+                    const container = range.commonAncestorContainer;
+                    const cell = container.nodeType === 3 ? container.parentElement.closest('td, th') : container.closest('td, th');
+                    
+                    if (cell) {
+                        e.preventDefault();
+                        const table = cell.closest('table');
+                        selectTable(table);
+                    }
+                }
+            }
+            
+            if (e.key === 'Escape') {
+                clearCellSelection();
+                hideTableContextMenu();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            addResizersToTables();
+        });
+
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                if (mutation.addedNodes.length > 0) {
+                    mutation.addedNodes.forEach(function(node) {
+                        if (node.nodeType === 1) {
+                            if (node.tagName === 'TABLE') {
+                                setTimeout(() => addResizersToTables(), 50);
+                            } else if (node.querySelector && node.querySelector('table')) {
+                                setTimeout(() => addResizersToTables(), 50);
+                            }
+                        }
+                    });
+                }
+            });
+        });
+
+        observer.observe(editor, {
+            childList: true,
+            subtree: true
+        });
+    </script>
 </body>
 </html>
